@@ -3,7 +3,7 @@
   "use strict";
 
   var RAW_BASE = "https://raw.githubusercontent.com/samswift86400-a11y/cpr-aed-first-aid-prep/main/app/data/";
-  var PART_COUNT = 8;
+  var DEFAULT_PART_COUNT = 8;
   var CACHE_KEY = "cpr_bank_cache";
   var WRONG_KEY = "cpr_wrong";
   var EXAM_TOTAL = 20;
@@ -44,11 +44,12 @@
 
   function loadBank(force) {
     var cached = loadCache();
-    var partUrls = [];
-    for (var i = 1; i <= PART_COUNT; i++) partUrls.push(RAW_BASE + "q_part_" + i + ".json");
 
     fetchJSON(RAW_BASE + "meta.json")
       .then(function (meta) {
+        var partCount = meta.partCount || DEFAULT_PART_COUNT;
+        var partUrls = [];
+        for (var i = 1; i <= partCount; i++) partUrls.push(RAW_BASE + "q_part_" + i + ".json");
         return Promise.all(partUrls.map(function (u) {
           return fetchJSON(u).catch(function () { return { questions: [] }; });
         })).then(function (parts) {
