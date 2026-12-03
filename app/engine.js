@@ -1,8 +1,9 @@
-/* CPR+AED 刷题助手引擎：纯原生 JS，本地双击即可运行；联网自动同步远端题库。 */
+/* CPR+AED 刷题助手引擎：纯原生 JS，本地双击即可运行；联网自动同步远端分片题库。 */
 (function () {
   "use strict";
 
-  var REMOTE_URL = "https://raw.githubusercontent.com/samswift86400-a11y/cpr-aed-first-aid-prep/main/app/data/questions.json";
+  var RAW_BASE = "https://raw.githubusercontent.com/samswift86400-a11y/cpr-aed-first-aid-prep/main/app/data/";
+  var PART_COUNT = 8;
   var CACHE_KEY = "cpr_bank_cache";
   var WRONG_KEY = "cpr_wrong";
   var EXAM_TOTAL = 20;
@@ -34,26 +35,39 @@
     setStatus(source);
   }
 
+  function fetchJSON(u) {
+    return fetch(u, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    });
+  }
+
   function loadBank(force) {
     var cached = loadCache();
-    return fetch(REMOTE_URL, { cache: "no-store" })
-      .then(function (r) {
-        if (!r.ok) throw new Error("http " + r.status);
-        return r.json();
-      })
-      .then(function (bank) {
-        if (!bank || !Array.isArray(bank.questions)) throw new Error("bad bank");
-        saveCache(bank);
-        applyBank(bank, "已联网同步最新题库");
+    var partUrls = [];
+    for (var i = 1; i <= PART_COUNT; i++) partUrls.push(RAW_BASE + "q_part_" + i + ".json");
+
+    fetchJSON(RAW_BASE + "meta.json")
+      .then(function (meta) {
+        return Promise.all(partUrls.map(function (u) {
+          return fetchJSON(u).catch(function () { return { questions: [] }; });
+        })).then(function (parts) {
+          var qs = [];
+          parts.forEach(function (p) { qs = qs.concat(p.questions || []); });
+          var bank = {
+            version: meta.version, updatedAt: meta.updatedAt, source: meta.source,
+            oral: meta.oral, questions: qs
+          };
+          saveCache(bank);
+          applyBank(bank, "已联网同步最新题库");
+        });
       })
       .catch(function () {
         if (cached) { applyBank(cached, "离线：使用本地缓存题库"); return; }
-        if (window.CPR_BANK) { applyBank(window.CPR_BANK, "离线：使用内置题库"); return; }
+        if (window.CPR_BANK && window.CPR_BANK.questions) { applyBank(window.CPR_BANK, "离线：使用内置题库"); return; }
         setStatus("题库加载失败，请联网后重试");
       })
-      .then(function () {
-        if (force && BANK) renderWrongCount();
-      });
+      .then(function () { if (force && BANK) renderWrongCount(); });
   }
 
   function loadWrong() {
@@ -72,9 +86,7 @@
     delete map[qid];
     saveWrong(map);
   }
-  function renderWrongCount() {
-    return Object.keys(loadWrong()).length;
-  }
+  function renderWrongCount() { return Object.keys(loadWrong()).length; }
 
   function show(name) {
     Object.keys(panels).forEach(function (k) { panels[k].classList.toggle("hidden", k !== name); });
@@ -233,10 +245,7 @@
     $("btn-next").classList.remove("hidden");
   }
 
-  function next() {
-    index++;
-    renderQuestion();
-  }
+  function next() { index++; renderQuestion(); }
 
   function finishMode() {
     if (mode === "wrong") { show("home"); return; }
