@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CPR+AED 急救考证刷题助手</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">
+      <h1>CPR+AED 急救考证刷题助手</h1>
+      <p class="sub">红十字会应急救护取证 · 判断 / 单选 / 口述要点</p>
+    </div>
+    <div class="meta">
+      <span id="bank-version" class="badge">题库加载中…</span>
+      <span id="sync-status" class="badge muted">—</span>
+      <button id="btn-refresh" class="btn small" type="button">检查题库更新</button>
+    </div>
+  </header>
+
+  <nav id="mode-nav" class="mode-nav">
+    <button class="mode-btn active" data-mode="practice" type="button">顺序练习</button>
+    <button class="mode-btn" data-mode="random" type="button">随机练习</button>
+    <button class="mode-btn" data-mode="exam" type="button">计时模拟考</button>
+    <button class="mode-btn" data-mode="wrong" type="button">错题本</button>
+    <button class="mode-btn" data-mode="oral" type="button">口述要点</button>
+  </nav>
+
+  <main id="app" class="app">
+    <section id="home" class="panel">
+      <h2>选择练习方式</h2>
+      <div class="cards">
+        <div class="card" data-goto="practice">
+          <h3>顺序练习</h3>
+          <p>按题库顺序逐题练习，答完即时显示对错与解析。</p>
+        </div>
+        <div class="card" data-goto="random">
+          <h3>随机练习</h3>
+          <p>从全部题目中随机抽题，适合反复巩固。</p>
+        </div>
+        <div class="card" data-goto="exam">
+          <h3>计时模拟考</h3>
+          <p>20 题、30 分钟，每题 5 分，80 分合格，交卷后出成绩与解析。</p>
+        </div>
+        <div class="card" data-goto="wrong">
+          <h3>错题本</h3>
+          <p>自动收录答错的题，可集中重做。</p>
+        </div>
+        <div class="card" data-goto="oral">
+          <h3>口述要点</h3>
+          <p>CPR 流程、AED 步骤、气道梗阻分类等口述考点卡片。</p>
+        </div>
+      </div>
+      <p class="hint">说明：本应用为本地离线可用的练习工具；联网时会自动从本仓库拉取最新题库并缓存，离线时使用本地缓存或内置题库。题目依据红十字会教学大纲与 2023 版标准化手册整理，实际考试以现场试卷与考官标准为准。</p>
+    </section>
+
+    <section id="quiz" class="panel hidden">
+      <div class="quiz-head">
+        <div id="quiz-progress" class="badge muted">—</div>
+        <div id="quiz-timer" class="badge timer hidden">30:00</div>
+        <button id="btn-exit" class="btn small" type="button">返回首页</button>
+      </div>
+      <div id="quiz-body"></div>
+      <div class="quiz-foot">
+        <button id="btn-next" class="btn primary hidden" type="button">下一题</button>
+        <button id="btn-submit" class="btn primary hidden" type="button">交卷</button>
+      </div>
+    </section>
+
+    <section id="result" class="panel hidden">
+      <h2>模拟考成绩</h2>
+      <div id="result-body"></div>
+      <div class="quiz-foot">
+        <button id="btn-result-retry" class="btn" type="button">再考一次</button>
+        <button id="btn-result-home" class="btn" type="button">返回首页</button>
+      </div>
+    </section>
+
+    <section id="oral" class="panel hidden">
+      <h2>口述要点（实操前过一遍）</h2>
+      <div id="oral-body"></div>
+      <div class="quiz-foot"><button id="btn-oral-home" class="btn" type="button">返回首页</button></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>开源仓库：github.com/samswift86400-a11y/cpr-aed-first-aid-prep · MIT License</span>
+  </footer>
+
+  <script src="data/questions.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
