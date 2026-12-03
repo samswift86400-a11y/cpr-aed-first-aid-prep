@@ -1,10 +1,10 @@
 # 本地刷题助手（app/）
 
-一个纯前端、零依赖的 CPR+AED 急救考证刷题应用，复制到本机后双击即可运行；联网时自动从本仓库拉取最新题库并缓存，离线时使用本地缓存或内置题库。
+一个纯前端、零依赖的 CPR+AED 急救考证刷题应用，复制到本机后双击即可运行；联网时自动从本仓库拉取最新题库并缓存，离线时使用浏览器本地缓存。
 
 ## 本地运行方式
 
-方式一（最简单）：直接用浏览器打开本目录下的 `index.html`（双击文件，或拖入 Chrome / Edge / Firefox 窗口）。无需安装 Node、Python 或任何服务端环境。
+方式一（最简单）：用浏览器打开本目录下的 `index.html`（双击文件，或拖入 Chrome / Edge / Firefox 窗口）。无需安装 Node、Python 或任何服务端环境。
 
 方式二（可选，本地静态服务器）：在本目录执行 `python3 -m http.server 8080`，浏览器访问 `http://localhost:8080`。
 
@@ -20,42 +20,37 @@
 
 ## 题库在线更新机制
 
-- 远端题库地址：`app/data/questions.json`（仓库 main 分支 raw 链接）。
-- 应用启动时优先联网拉取远端 `questions.json`：
-  - 拉取成功：更新浏览器本地缓存，并在顶部显示题库版本与“已联网同步最新题库”。
-  - 拉取失败（离线 / 网络受限）：依次回退到浏览器本地缓存 → 内置兜底题库 `data/questions.js`。
+题库按分片存放在 `data/` 目录，便于分文件维护与增量更新：
+
+- `data/meta.json`：题库版本号、更新日期、依据说明，以及口述要点卡片。
+- `data/q_part_1.json` ~ `data/q_part_8.json`：客观题分片（判断题、单选题）。
+
+应用启动时：
+
+- 优先联网拉取 `meta.json` 与各分片，合并为完整题库；成功后写入浏览器本地缓存，并在顶部显示题库版本与“已联网同步最新题库”。
+- 离线或网络受限时：依次回退到浏览器本地缓存 → 内置兜底脚本 `data/questions.js`。
 - 顶部“检查题库更新”按钮可手动重新拉取远端题库。
-- 题库版本号写在 JSON 的 `version` 字段；更新题目时建议同步递增版本号，便于识别新旧。
+- 题库版本号写在 `meta.json` 的 `version` 字段；更新题目时建议同步递增版本号，便于识别新旧。
 
 ## 题库格式（扩充题目用）
 
-题库为 JSON，结构如下：
+判断题：
 
 ```json
-{
-  "version": "2026.12.3",
-  "updatedAt": "2026-12-03",
-  "source": "资料依据说明",
-  "questions": [
-    {
-      "id": "s1",
-      "type": "single",
-      "stem": "题干文字？",
-      "options": ["选项 A", "选项 B"],
-      "answer": 1,
-      "explain": "答案解析",
-      "topic": "考点分类"
-    }
-  ],
-  "oral": [
-    { "id": "o1", "title": "卡片标题", "points": "口述要点正文" }
-  ]
-}
+{ "id": "j1", "type": "judge", "stem": "题干文字？", "options": [], "answer": true, "explain": "答案解析", "topic": "考点分类" }
 ```
 
-- 判断题 `type: "judge"`：`options` 留空，`answer` 为布尔值（`true` = 正确 √，`false` = 错误 ×）。
-- 单选题 `type: "single"`：`options` 为两个选项数组，`answer` 为正确选项索引（0 或 1）。
-- 扩充流程：编辑 `data/questions.json`；为保证离线兜底一致，用仓库根目录的 `build_bank.py` 重新生成 `questions.js`（或手工同步两份内容），再推送 main 分支。
+- `answer` 为布尔值：`true` = 正确 √，`false` = 错误 ×。
+
+单选题：
+
+```json
+{ "id": "s1", "type": "single", "stem": "题干文字？", "options": ["选项 A", "选项 B"], "answer": 1, "explain": "答案解析", "topic": "考点分类" }
+```
+
+- `options` 为两个选项数组，`answer` 为正确选项索引（0 或 1）。
+
+扩充流程：把新题补入对应分片（或新增一个 `q_part_N.json` 并在 `engine.js` 的 `PART_COUNT` 中调整数量），递增 `meta.json` 的版本号，再推送 main 分支；用户端下次打开即自动拉取到新题。
 
 ## 口径与免责
 
